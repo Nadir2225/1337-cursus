@@ -8,7 +8,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="RAG AGAINST THE MACHINE")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
-    search_parser = subparsers.add_parser("hello", help="hello world")
     search_parser = subparsers.add_parser("index", help="indexing")
     search_parser.add_argument("--max_chunk_size", type=int, nargs="?", default=2000, help="Search query")
     search_parser = subparsers.add_parser("search", help="searching")
@@ -30,8 +29,6 @@ def main() -> None:
 
     args = parser.parse_args()
     match args.command:
-        case "hello":
-            print("Hello from rag!")
         case "index":
             indexer(args.max_chunk_size)
         case "search":
