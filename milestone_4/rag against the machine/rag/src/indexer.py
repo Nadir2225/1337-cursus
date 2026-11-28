@@ -1,5 +1,7 @@
 from pathlib import Path
 import bm25s
+
+from .InvertedIndex import InvertedIndex
 from .recursive_splitting import split
 from .models.MinimalSource import MinimalSource
 from .models.Chunk import Chunk, Language
@@ -29,46 +31,6 @@ class Progress(tqdm):
             ascii=True,
             bar_format=BAR_FORMAT
         )
-
-
-# def chunker(file_path: Path, max_size: int) -> tuple[list[str], list[MinimalSource]]:
-#     lang = None
-#     if file_path.suffix == ".py":
-#         lang = Language.PYTHON
-#     elif file_path.suffix == ".md":
-#         lang = Language.MARKDOWN
-#     elif file_path.suffix == ".txt":
-#         lang = Language.MARKDOWN
-#     else:
-#         raise Exception("chunking error: wrong file extension")
-#     if max_size <= 0:
-#         raise ValueError("[ERROR] max_size is less or equal to 0")
-
-#     with open(file_path, "r") as f:
-#         text = f.read()
-#         if not text:
-#             return [], []
-#         splitter = RecursiveCharacterTextSplitter.from_language(
-#             language=lang,
-#             chunk_size=max_size,
-#             chunk_overlap=min(100, max_size // 5),
-#             add_start_index=True
-#         )
-#         docs = splitter.create_documents([text])
-#         chunks = []
-#         texts = []
-#         for doc in docs:
-#             last_index = doc.metadata["start_index"] + len(doc.page_content)
-#             chunks.append(
-#                 MinimalSource(
-#                     file_path=str(file_path),
-#                     first_character_index=doc.metadata["start_index"],
-#                     last_character_index=last_index
-#                 )
-#             )
-#             texts.append(doc.page_content)
-        
-#         return texts, chunks
 
 def chunker(file_path: Path, max_size: int) -> tuple[list[str], list[MinimalSource]]:
     lang = None
@@ -112,38 +74,57 @@ def eligible_file(path: Path):
     valid_ext = path.suffix in (".py", ".md", ".txt")
     return path.is_file() and valid_ext
 
-def tokenizer(chunk: MinimalSource):
-    pass
+
+# def indexer(max_size: int):
+#     raw_path = Path("data/raw/vllm-0.10.1")
+#     processed_path = Path("data/processed")
+
+#     files = [path for path in raw_path.rglob("*") if eligible_file(path)]
+#     chunks: list[MinimalSource] = []
+#     texts: list[str] = []
+#     for file in Progress.progress(files, "Chunking: ", "file"):
+#         new_text, new_chunks = chunker(file, max_size)
+#         chunks += new_chunks
+#         texts += new_text
+
+#     corpus_tokens = bm25s.tokenize(
+#         Progress.progress(texts, "Tokenizing: ", "chunk"),
+#         stopwords=None,
+#         show_progress=False
+#     )
+
+#     # print(corpus_tokens.ids)
+#     # print(corpus_tokens.vocab)
+
+#     retriver = bm25s.BM25()
+
+#     retriver.index(corpus_tokens, show_progress=False)
+
+#     retriver.save(
+#         processed_path,
+#         corpus=[chunk.model_dump() for chunk in chunks]
+#     )
+
+#     print(f"Ingestion complete! Indices saved under {processed_path}/")
 
 def indexer(max_size: int):
+    inverted_index = InvertedIndex()
     raw_path = Path("data/raw/vllm-0.10.1")
     processed_path = Path("data/processed")
 
     files = [path for path in raw_path.rglob("*") if eligible_file(path)]
+
     chunks: list[MinimalSource] = []
     texts: list[str] = []
     for file in Progress.progress(files, "Chunking: ", "file"):
         new_text, new_chunks = chunker(file, max_size)
         chunks += new_chunks
         texts += new_text
+    i = 0
+    for chunk in Progress.progress(chunks, "Tokenizing: ", "chunk"):
+        inverted_index.add_document(chunk, texts[i])
+        i += 1
 
-    corpus_tokens = bm25s.tokenize(
-        Progress.progress(texts, "Tokenizing: ", "chunk"),
-        stopwords=None,
-        show_progress=False
-    )
-
-    # print(corpus_tokens.ids)
-    # print(corpus_tokens.vocab)
-
-    retriver = bm25s.BM25()
-
-    retriver.index(corpus_tokens, show_progress=False)
-
-    retriver.save(
-        processed_path,
-        corpus=[chunk.model_dump() for chunk in chunks]
-    )
+    inverted_index.save(processed_path)
 
     print(f"Ingestion complete! Indices saved under {processed_path}/")
-    

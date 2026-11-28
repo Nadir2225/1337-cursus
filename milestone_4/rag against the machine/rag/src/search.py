@@ -1,25 +1,40 @@
 import json
 from pathlib import Path
 import bm25s
+
+from InvertedIndex import InvertedIndex
 from .models.MinimalSource import MinimalSource
 from .models.MinimalSearchResults import MinimalSearchResults
 from .models.StudentSearchResults import StudentSearchResults
 
 
+# def search_single_query(query: str, k: int) -> list[MinimalSource]:
+#     processed_path = Path("data/processed")
+
+#     retriver = bm25s.BM25.load(processed_path, load_corpus=True)
+
+#     query_tokens = bm25s.tokenize(query, stopwords='en')
+
+#     results = retriver.retrieve(query_tokens, k=k)
+
+#     final_results = []
+#     for r in results[0][0]:
+#         final_results.append(MinimalSource.model_validate(r))
+
+#     return final_results
+
 def search_single_query(query: str, k: int) -> list[MinimalSource]:
     processed_path = Path("data/processed")
 
-    retriver = bm25s.BM25.load(processed_path, load_corpus=True)
+    inverted_index = InvertedIndex()
 
-    query_tokens = bm25s.tokenize(query, stopwords='en')
+    inverted_index.load(processed_path)
 
-    results = retriver.retrieve(query_tokens, k=k)
+    query_tokens = inverted_index.tokenizer.tokenize(query)
 
-    final_results = []
-    for r in results[0][0]:
-        final_results.append(MinimalSource.model_validate(r))
+    results = inverted_index.retrieve(query_tokens, k=k) 
 
-    return final_results
+    return results
         
 
 def search_dataset(dataset_path: str, k: int, save_directory):
