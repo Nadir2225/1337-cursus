@@ -101,18 +101,18 @@ class InvertedIndex:
         docmap_path = path / "docmap.json"
         with open(tf_path, mode="w") as f:
             json.dump(
-                {k: dict(v) for k, v in self.tf},
+                {k: dict(v) for k, v in self.tf.items()},
                 f
             )
 
         with open(index_path, mode="w") as f:
             json.dump(
-                {k: v.model_dump(mode="json") for k, v in self.index},
+                {k: list(v) for k, v in self.index.items()},
                 f
             )
         with open(docmap_path, mode="w") as f:
             json.dump(
-                {k: v.model_dump(mode="json") for k, v in self.docmap},
+                {k: v.model_dump(mode="json") for k, v in self.docmap.items()},
                 f
             )
 

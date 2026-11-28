@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from InvertedIndex import InvertedIndex
+from .InvertedIndex import InvertedIndex
 from .models.MinimalSource import MinimalSource
 from .models.MinimalSearchResults import MinimalSearchResults
 from .models.StudentSearchResults import StudentSearchResults
