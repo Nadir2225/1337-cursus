@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-import bm25s
 
 from InvertedIndex import InvertedIndex
 from .models.MinimalSource import MinimalSource
